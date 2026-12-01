@@ -98,6 +98,14 @@ final class MarketplaceControllerTest extends WebTestCase
         self::assertResponseRedirects('/logowanie');
     }
 
+    public function testClientCannotSubmitAContractorOffer(): void
+    {
+        $this->loginAs('klient@fixmatch.test');
+        $this->client->request('GET', '/zlecenia/1/oferta');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testRegistrationHashesPasswordAndCreatesContractorProfile(): void
     {
         $crawler = $this->client->request('GET', '/rejestracja');
