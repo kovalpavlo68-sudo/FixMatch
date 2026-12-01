@@ -1,0 +1,12 @@
+/vendor/
+/node_modules/
+/public/build/
+/var/
+/.env.local
+/.env.*.local
+/phpunit.xml
+.phpunit.cache/
+.phpunit.result.cache
+.idea/
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+{% block title %}Złóż ofertę — FixMatch{% endblock %}
+{% block body %}
+<section class="page-hero"><div class="container"><p class="eyebrow">ODPOWIEDŹ NA ZLECENIE</p><h1>Przedstaw swoją ofertę</h1><p>{{ job.title }}</p></div></section>
+<section class="container narrow-form form-panel">
+    {{ form_start(form, {attr: {class: 'stacked-form'}}) }}
+    {{ form_errors(form) }}
+    {{ form_row(form.proposedPrice) }}
+    {{ form_row(form.proposedDate) }}
+    {{ form_row(form.message) }}
+    <button class="button btn btn-success" type="submit">Wyślij ofertę →</button>
+    {{ form_end(form) }}
+</section>
+{% endblock %}

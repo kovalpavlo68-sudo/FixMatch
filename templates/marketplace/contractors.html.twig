@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+{% block title %}Fachowcy — FixMatch{% endblock %}
+{% block body %}
+<section class="page-hero"><div class="container"><p class="eyebrow">WIZYTÓWKI FACHOWCÓW</p><h1>Znajdź sprawdzonego wykonawcę</h1><p>Przeglądaj lokalnych specjalistów gotowych podjąć się Twojego zlecenia.</p></div></section>
+<section class="section container"><div class="contractor-grid">
+    {% for contractor in contractors %}
+        <article class="contractor-card"><div class="contractor-avatar">{{ contractor.displayName|slice(0, 1)|upper }}</div>
+            <p class="eyebrow">{{ contractor.city }}</p><h2>{{ contractor.displayName }}</h2><p>{{ contractor.description }}</p>
+            <span class="verified">✓ Profil fachowca</span></article>
+    {% else %}<p class="empty-state">Brak dostępnych profili.</p>{% endfor %}
+</div></section>
+{% endblock %}

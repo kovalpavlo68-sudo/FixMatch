@@ -1,0 +1,16 @@
+{
+  "name": "FixMatch Symfony",
+  "image": "mcr.microsoft.com/devcontainers/php:1-8.3-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {}
+  },
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "FixMatch",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "composer install && npm ci && php bin/console doctrine:migrations:migrate --no-interaction && php bin/console doctrine:fixtures:load --no-interaction",
+  "postStartCommand": "php -S 0.0.0.0:8000 -t public public/index.php > /tmp/fixmatch-server.log 2>&1 &"
+}

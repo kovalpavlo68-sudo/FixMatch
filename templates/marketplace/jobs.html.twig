@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block title %}Zlecenia — FixMatch{% endblock %}
+{% block body %}
+<section class="page-hero"><div class="container"><p class="eyebrow">GIEŁDA ZADAŃ</p><h1>Zlecenia od klientów</h1><p>Znajdź pracę dopasowaną do swoich umiejętności.</p></div></section>
+<section class="section container"><div class="job-list">
+    {% for job in jobs %}{% include 'marketplace/_job_card.html.twig' with {job: job} %}{% else %}
+        <div class="empty-state"><h2>Na razie spokojnie</h2><p>Nie ma aktualnie otwartych zleceń. Wróć wkrótce.</p></div>
+    {% endfor %}
+</div></section>
+{% endblock %}

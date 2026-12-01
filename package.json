@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "bootstrap": "^5.3.9"
+  },
+  "scripts": {
+    "build": "node scripts/build-styles.mjs",
+    "postinstall": "npm run build"
+  }
+}

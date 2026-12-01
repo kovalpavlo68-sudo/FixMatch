@@ -362,6 +362,48 @@ Zalecane ograniczenie unikalności: (`job_id`, `contractor_id`).
 
 **Łącznie: 21 tabel (16 podstawowych i 5 dodatkowych).**
 
+---
+
+# Uruchomienie aplikacji
+
+Repozytorium zawiera aplikację Symfony 7.4 z mapowaniem Doctrine, migracją tworzącą wszystkie 21 tabel oraz przykładowymi danymi.
+
+## Wymagania
+
+- PHP 8.2 lub nowszy z rozszerzeniami `pdo_sqlite`, `mbstring`, `ctype` i `iconv`
+- Composer 2
+- Node.js 20+ i npm
+
+## Instalacja lokalna
+
+```bash
+composer install
+npm ci
+php bin/console doctrine:migrations:migrate --no-interaction
+php bin/console doctrine:fixtures:load --no-interaction
+php -S 127.0.0.1:8000 -t public public/index.php
+```
+
+Otwórz `http://127.0.0.1:8000`. Baza SQLite jest tworzona w `var/data.db`.
+Bootstrap 5 jest instalowany z npm, a jego lokalny arkusz CSS buduje się automatycznie po `npm ci`.
+
+## GitHub Codespaces
+
+Otwórz repozytorium w Codespaces. Kontener zdefiniowany w `.devcontainer/devcontainer.json` instaluje zależności PHP i Bootstrap, wykonuje migracje i ładuje dane demonstracyjne. Aplikacja jest dostępna na porcie 8000.
+
+## Funkcje demonstracyjne
+
+- Strona główna, lista otwartych zleceń i profile fachowców.
+- Publikacja zlecenia z kategorią, opisem, budżetem, lokalizacją, trybem i pilnością.
+- Składanie oferty z proponowaną ceną, terminem i wiadomością.
+- Przykładowe konta są przypisane automatycznie do działań demonstracyjnych: `klient@fixmatch.test` oraz `fachowiec@fixmatch.test` (hasło `demo1234`). Uwierzytelnianie użytkowników nie jest częścią bieżącego demonstratora.
+
+## Testy
+
+```bash
+composer test
+```
+
 # 4. Najważniejsze ograniczenia integralności
 
 Przy implementacji należy uwzględnić:

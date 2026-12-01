@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+{% block title %}Dodaj zlecenie — FixMatch{% endblock %}
+{% block body %}
+<section class="page-hero"><div class="container"><p class="eyebrow">KREATOR ZLECENIA</p><h1>Opowiedz, czego potrzebujesz</h1><p>Im więcej szczegółów podasz, tym lepiej dopasujemy fachowców.</p></div></section>
+<section class="container form-layout">
+    <div class="form-panel">
+        {{ form_start(form, {attr: {class: 'stacked-form'}}) }}
+        {{ form_errors(form) }}
+        <div class="form-row">{{ form_row(form.title) }}{{ form_row(form.category) }}</div>
+        {{ form_row(form.description) }}
+        <div class="form-row">{{ form_row(form.budgetMin) }}{{ form_row(form.budgetMax) }}</div>
+        {{ form_row(form.negotiable) }}
+        <div class="form-row">{{ form_row(form.locationCity) }}{{ form_row(form.serviceMode) }}</div>
+        <div class="form-row">{{ form_row(form.urgency) }}{{ form_row(form.preferredDeadline) }}</div>
+        <button class="button btn btn-success" type="submit">Opublikuj zlecenie <span aria-hidden="true">→</span></button>
+        {{ form_end(form) }}
+    </div>
+    <aside class="form-aside"><div class="aside-icon">✦</div><h2>Jak to działa?</h2>
+        <ol><li><strong>Opisz zadanie</strong><span>Podaj zakres prac i lokalizację.</span></li>
+            <li><strong>Otrzymaj oferty</strong><span>Fachowcy zaproponują cenę i termin.</span></li>
+            <li><strong>Wybierz najlepszego</strong><span>Porównaj propozycje i zdecyduj.</span></li></ol>
+        <p class="aside-note">Publikacja zlecenia jest bezpłatna.</p>
+    </aside>
+</section>
+{% endblock %}
