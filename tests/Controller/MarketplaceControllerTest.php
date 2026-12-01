@@ -4,7 +4,9 @@ namespace App\Tests\Controller;
 
 use App\DataFixtures\AppFixtures;
 use App\Entity\Category;
+use App\Entity\ContractorProfile;
 use App\Entity\JobRequest;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -34,6 +36,7 @@ final class MarketplaceControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Znajdź fachowca.');
 
+        $this->loginAs('klient@fixmatch.test');
         $crawler = $this->client->request('GET', '/zlecenia/nowe');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('form');
@@ -56,6 +59,7 @@ final class MarketplaceControllerTest extends WebTestCase
 
     public function testContractorCanSubmitAnOfferForAPublishedJob(): void
     {
+        $this->loginAs('fachowiec@fixmatch.test');
         $crawler = $this->client->request('GET', '/zlecenia/1/oferta');
         self::assertResponseIsSuccessful();
 
@@ -72,6 +76,7 @@ final class MarketplaceControllerTest extends WebTestCase
 
     public function testJobCannotBePublishedWithAnInvertedBudgetRange(): void
     {
+        $this->loginAs('klient@fixmatch.test');
         $crawler = $this->client->request('GET', '/zlecenia/nowe');
         $form = $crawler->selectButton('Opublikuj zlecenie')->form();
         $form['job_request[title]'] = 'Montaż półek w salonie';
@@ -84,5 +89,65 @@ final class MarketplaceControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#job_request_budgetMax_error1', 'Górna granica budżetu musi być większa lub równa dolnej.');
         self::assertSame(3, static::getContainer()->get(EntityManagerInterface::class)->getRepository(JobRequest::class)->count([]));
+    }
+
+    public function testAnonymousUserMustLogInBeforeCreatingAJob(): void
+    {
+        $this->client->request('GET', '/zlecenia/nowe');
+
+        self::assertResponseRedirects('/logowanie');
+    }
+
+    public function testRegistrationHashesPasswordAndCreatesContractorProfile(): void
+    {
+        $crawler = $this->client->request('GET', '/rejestracja');
+        $form = $crawler->selectButton('Utwórz konto →')->form();
+        $form['registration[firstName]'] = 'Jan';
+        $form['registration[lastName]'] = 'Fachowiec';
+        $form['registration[email]'] = 'jan@example.test';
+        $form['registration[accountType]'] = 'contractor';
+        $form['registration[displayName]'] = 'Jan — Naprawy';
+        $form['registration[city]'] = 'Kraków';
+        $form['registration[description]'] = 'Naprawy i drobne prace domowe.';
+        $form['registration[plainPassword][first]'] = 'bezpieczne123';
+        $form['registration[plainPassword][second]'] = 'bezpieczne123';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/logowanie');
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'jan@example.test']);
+        self::assertInstanceOf(User::class, $user);
+        self::assertTrue($user->hasRole('ROLE_CONTRACTOR'));
+        self::assertNotSame('bezpieczne123', $user->getPassword());
+        self::assertInstanceOf(
+            ContractorProfile::class,
+            $entityManager->getRepository(ContractorProfile::class)->findOneBy(['user' => $user]),
+        );
+    }
+
+    public function testRegisteredUserCanLogInAndLogOut(): void
+    {
+        $crawler = $this->client->request('GET', '/logowanie');
+        $form = $crawler->selectButton('Zaloguj się →')->form();
+        $form['_username'] = 'klient@fixmatch.test';
+        $form['_password'] = 'demo1234';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/');
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.account-name', 'Anna Nowak');
+
+        $logout = $crawler->selectButton('Wyloguj')->form();
+        $this->client->submit($logout);
+        self::assertResponseRedirects('/');
+    }
+
+    private function loginAs(string $email): void
+    {
+        $user = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(User::class)
+            ->findOneBy(['email' => $email]);
+        self::assertInstanceOf(User::class, $user);
+        $this->client->loginUser($user);
     }
 }

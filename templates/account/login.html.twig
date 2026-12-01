@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Logowanie — FixMatch{% endblock %}
+
+{% block body %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">WITAJ PONOWNIE</p>
+        <h1>Zaloguj się do FixMatch</h1>
+        <p>Kontynuuj jako zleceniodawca albo zleceniobiorca.</p>
+    </div>
+</section>
+<section class="container auth-layout">
+    <div class="form-panel auth-panel">
+        {% if login_error %}
+            <div class="alert alert-danger" role="alert">{{ login_error }}</div>
+        {% endif %}
+        {% for message in app.flashes('success') %}
+            <div class="alert alert-success" role="status">{{ message }}</div>
+        {% endfor %}
+        <form method="post" action="{{ path('app_login') }}" class="stacked-form">
+            <div>
+                <label for="username">Adres e-mail</label>
+                <input class="form-control" type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus>
+            </div>
+            <div>
+                <label for="password">Hasło</label>
+                <input class="form-control" type="password" id="password" name="_password" autocomplete="current-password" required>
+            </div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <button class="button btn btn-success" type="submit">Zaloguj się →</button>
+        </form>
+        <p class="auth-switch">Nie masz jeszcze konta? <a href="{{ path('app_register') }}">Zarejestruj się</a></p>
+    </div>
+    <aside class="auth-aside">
+        <span class="feature-icon icon-mint">✓</span>
+        <h2>Jedno konto. Własny tryb.</h2>
+        <p>Przy rejestracji wybierasz, czy szukasz fachowca, czy oferujesz swoje usługi. Dzięki temu od razu trafiasz do właściwych funkcji.</p>
+    </aside>
+</section>
+{% endblock %}

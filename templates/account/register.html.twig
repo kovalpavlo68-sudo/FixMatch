@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Utwórz konto — FixMatch{% endblock %}
+
+{% block body %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">DOŁĄCZ DO FIXMATCH</p>
+        <h1>Utwórz bezpłatne konto</h1>
+        <p>Wybierz jeden tryb konta — zleceniodawcy albo zleceniobiorcy.</p>
+    </div>
+</section>
+<section class="container auth-layout register-layout">
+    <div class="form-panel auth-panel">
+        {{ form_start(form, {attr: {class: 'stacked-form'}}) }}
+        {{ form_errors(form) }}
+        <div class="form-row">{{ form_row(form.firstName) }}{{ form_row(form.lastName) }}</div>
+        {{ form_row(form.email) }}
+        {{ form_row(form.accountType) }}
+        <div class="contractor-fields">
+            <p class="eyebrow">PROFIL ZLECENIOBIORCY</p>
+            <p class="field-help">Te dane są potrzebne tylko wtedy, gdy wybierzesz konto zleceniobiorcy.</p>
+            {{ form_row(form.displayName) }}
+            {{ form_row(form.city) }}
+            {{ form_row(form.description) }}
+        </div>
+        {{ form_row(form.plainPassword) }}
+        <button class="button btn btn-success" type="submit">Utwórz konto →</button>
+        {{ form_end(form) }}
+        <p class="auth-switch">Masz już konto? <a href="{{ path('app_login') }}">Zaloguj się</a></p>
+    </div>
+    <aside class="auth-aside">
+        <span class="feature-icon icon-peach">↗</span>
+        <h2>Po co konto?</h2>
+        <ul>
+            <li><strong>Zleceniodawca</strong><span>Publikuj potrzeby i otrzymuj oferty.</span></li>
+            <li><strong>Zleceniobiorca</strong><span>Buduj profil i odpowiadaj na zlecenia.</span></li>
+        </ul>
+        <p>Hasło przechowujemy wyłącznie w postaci bezpiecznego hasha.</p>
+    </aside>
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\ContractorProfile;
+use App\Entity\User;
+use App\Form\Model\RegistrationData;
+use App\Form\RegistrationType;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+
+final class AccountController extends AbstractController
+{
+    #[Route('/rejestracja', name: 'app_register', methods: ['GET', 'POST'])]
+    public function register(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        UserPasswordHasherInterface $passwordHasher,
+    ): Response {
+        if ($this->getUser() !== null) {
+            return $this->redirectToRoute('app_home');
+        }
+
+        $data = new RegistrationData();
+        $form = $this->createForm(RegistrationType::class, $data);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            if ($data->accountType === 'contractor' && trim($data->displayName) === '') {
+                $form->get('displayName')->addError(new \Symfony\Component\Form\FormError('Podaj nazwę fachowca lub firmy.'));
+            }
+            if ($data->accountType === 'contractor' && trim($data->city) === '') {
+                $form->get('city')->addError(new \Symfony\Component\Form\FormError('Podaj miasto działania.'));
+            }
+
+            $email = mb_strtolower(trim($data->email));
+            if ($entityManager->getRepository(User::class)->findOneBy(['email' => $email]) instanceof User) {
+                $form->get('email')->addError(new \Symfony\Component\Form\FormError('Konto z tym adresem e-mail już istnieje.'));
+            }
+
+            if (count($form->getErrors(true)) === 0) {
+                $user = (new User())
+                    ->setEmail($email)
+                    ->setFirstName(trim($data->firstName))
+                    ->setLastName(trim($data->lastName))
+                    ->setRoles([$data->accountType === 'contractor' ? 'ROLE_CONTRACTOR' : 'ROLE_CLIENT']);
+                $user->setPassword($passwordHasher->hashPassword($user, (string) $form->get('plainPassword')->getData()));
+                $entityManager->persist($user);
+
+                if ($data->accountType === 'contractor') {
+                    $profile = (new ContractorProfile())
+                        ->setUser($user)
+                        ->setDisplayName(trim($data->displayName))
+                        ->setCity(trim($data->city))
+                        ->setDescription(trim($data->description));
+                    $entityManager->persist($profile);
+                }
+
+                $entityManager->flush();
+
+                $this->addFlash('success', 'Konto utworzone. Zaloguj się, aby kontynuować.');
+
+                return $this->redirectToRoute('app_login');
+            }
+        }
+
+        return $this->render('account/register.html.twig', ['form' => $form]);
+    }
+
+    #[Route('/logowanie', name: 'app_login', methods: ['GET', 'POST'])]
+    public function login(AuthenticationUtils $authenticationUtils): Response
+    {
+        if ($this->getUser() !== null) {
+            return $this->redirectToRoute('app_home');
+        }
+
+        return $this->render('account/login.html.twig', [
+            'last_username' => $authenticationUtils->getLastUsername(),
+            'login_error' => $authenticationUtils->getLastAuthenticationError() ? 'Nieprawidłowy e-mail lub hasło.' : null,
+        ]);
+    }
+
+    #[Route('/wyloguj', name: 'app_logout', methods: ['POST'])]
+    public function logout(): void
+    {
+        throw new \LogicException('Ta trasa jest obsługiwana przez mechanizm wylogowania Symfony.');
+    }
+}

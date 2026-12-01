@@ -8,13 +8,19 @@
         <h1>{{ job.title }}</h1>
         <p class="detail-byline">Opublikowano {{ job.createdAt|date('d.m.Y') }} · {{ job.urgency == 'urgent' ? 'Pilne' : (job.urgency == 'soon' ? 'W ciągu 2 tygodni' : 'Termin elastyczny') }}</p>
         <div class="detail-copy"><h2>Opis zlecenia</h2><p>{{ job.description }}</p></div>
-        <div class="demo-callout"><strong>To demonstracyjna wersja FixMatch.</strong> Oferty można składać przez przykładowy profil fachowca.</div>
+        <div class="demo-callout"><strong>Otrzymaj oferty od fachowców.</strong> Zalogowani zleceniobiorcy mogą zaproponować cenę i termin realizacji.</div>
     </article>
     <aside class="detail-aside">
         <span class="eyebrow">BUDŻET</span>
         <h2>{% if job.budgetMin or job.budgetMax %}{{ job.budgetMin|default('—')|number_format(0, ',', ' ') }} – {{ job.budgetMax|default('—')|number_format(0, ',', ' ') }} zł{% else %}Do uzgodnienia{% endif %}</h2>
         <p>Budżet {{ job.negotiable ? 'do negocjacji' : 'określony przez klienta' }}</p>
-        <a class="button button-full" href="{{ path('bid_new', {id: job.id}) }}">Złóż ofertę →</a>
+        {% if is_granted('ROLE_CONTRACTOR') %}
+            <a class="button button-full" href="{{ path('bid_new', {id: job.id}) }}">Złóż ofertę →</a>
+        {% elseif is_granted('ROLE_CLIENT') %}
+            <span class="account-note">Oferty składają użytkownicy z kontem zleceniobiorcy.</span>
+        {% else %}
+            <a class="button button-full" href="{{ path('app_login') }}">Zaloguj się, aby złożyć ofertę</a>
+        {% endif %}
         <div class="aside-separator"></div><span class="eyebrow">KLIENT</span><p class="client-name">{{ job.client.fullName }}</p>
     </aside>
 </section>

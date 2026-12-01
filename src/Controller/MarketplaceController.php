@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class MarketplaceController extends AbstractController
 {
@@ -43,6 +44,7 @@ class MarketplaceController extends AbstractController
     }
 
     #[Route('/zlecenia/nowe', name: 'job_new', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_CLIENT')]
     public function newJob(Request $request, EntityManagerInterface $entityManager): Response
     {
         $job = new JobRequest();
@@ -53,9 +55,9 @@ class MarketplaceController extends AbstractController
             if ($job->getBudgetMin() !== null && $job->getBudgetMax() !== null && (float) $job->getBudgetMin() > (float) $job->getBudgetMax()) {
                 $form->get('budgetMax')->addError(new \Symfony\Component\Form\FormError('Górna granica budżetu musi być większa lub równa dolnej.'));
             } else {
-                $client = $entityManager->getRepository(User::class)->findOneBy(['email' => 'klient@fixmatch.test']);
+                $client = $this->getUser();
                 if (!$client instanceof User) {
-                    throw new \LogicException('Brak użytkownika demonstracyjnego. Uruchom fixtures:load.');
+                    throw $this->createAccessDeniedException();
                 }
 
                 $job->setClient($client);
@@ -92,6 +94,7 @@ class MarketplaceController extends AbstractController
     }
 
     #[Route('/zlecenia/{id}/oferta', name: 'bid_new', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_CONTRACTOR')]
     public function newBid(JobRequest $job, Request $request, EntityManagerInterface $entityManager): Response
     {
         if ($job->getStatus() !== 'published') {
@@ -103,18 +106,15 @@ class MarketplaceController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $contractor = $entityManager->createQueryBuilder()
-                ->select('profile')
-                ->from(ContractorProfile::class, 'profile')
-                ->join('profile.user', 'user')
-                ->where('user.email = :email')
-                ->setParameter('email', 'fachowiec@fixmatch.test')
-                ->getQuery()
-                ->getOneOrNullResult();
-            if (!$contractor instanceof ContractorProfile) {
-                throw new \LogicException('Brak fachowca demonstracyjnego. Uruchom fixtures:load.');
+            $currentUser = $this->getUser();
+            if (!$currentUser instanceof User) {
+                throw $this->createAccessDeniedException();
             }
-            if ($job->getClient()->getId() === $contractor->getUser()->getId()) {
+            $contractor = $entityManager->getRepository(ContractorProfile::class)->findOneBy(['user' => $currentUser]);
+            if (!$contractor instanceof ContractorProfile) {
+                throw new \LogicException('Konto zleceniobiorcy nie ma przypisanego profilu fachowca.');
+            }
+            if ($job->getClient()->getId() === $currentUser->getId()) {
                 throw $this->createAccessDeniedException('Nie można składać oferty na własne zlecenie.');
             }
             if ($entityManager->getRepository(Bid::class)->findOneBy(['job' => $job, 'contractor' => $contractor])) {

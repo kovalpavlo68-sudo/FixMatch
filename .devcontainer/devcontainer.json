@@ -12,5 +12,5 @@
     }
   },
   "postCreateCommand": "composer install && npm ci && php bin/console doctrine:migrations:migrate --no-interaction && php bin/console doctrine:fixtures:load --no-interaction",
-  "postStartCommand": "php -S 0.0.0.0:8000 -t public public/index.php > /tmp/fixmatch-server.log 2>&1 &"
+  "postStartCommand": "php -S 0.0.0.0:8000 -t public public/router.php > /tmp/fixmatch-server.log 2>&1 &"
 }

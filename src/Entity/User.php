@@ -55,6 +55,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(string $password): self { $this->passwordHash = $password; return $this; }
     public function getRoles(): array { return array_values(array_unique([...$this->roles, 'ROLE_USER'])); }
     public function setRoles(array $roles): self { $this->roles = $roles; return $this; }
+    public function hasRole(string $role): bool { return in_array($role, $this->getRoles(), true); }
     public function eraseCredentials(): void {}
     public function getFirstName(): string { return $this->firstName; }
     public function setFirstName(string $name): self { $this->firstName = $name; return $this; }

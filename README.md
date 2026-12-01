@@ -381,7 +381,7 @@ composer install
 npm ci
 php bin/console doctrine:migrations:migrate --no-interaction
 php bin/console doctrine:fixtures:load --no-interaction
-php -S 127.0.0.1:8000 -t public public/index.php
+php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
 Otwórz `http://127.0.0.1:8000`. Baza SQLite jest tworzona w `var/data.db`.
@@ -394,9 +394,12 @@ Otwórz repozytorium w Codespaces. Kontener zdefiniowany w `.devcontainer/devcon
 ## Funkcje demonstracyjne
 
 - Strona główna, lista otwartych zleceń i profile fachowców.
-- Publikacja zlecenia z kategorią, opisem, budżetem, lokalizacją, trybem i pilnością.
-- Składanie oferty z proponowaną ceną, terminem i wiadomością.
-- Przykładowe konta są przypisane automatycznie do działań demonstracyjnych: `klient@fixmatch.test` oraz `fachowiec@fixmatch.test` (hasło `demo1234`). Uwierzytelnianie użytkowników nie jest częścią bieżącego demonstratora.
+- Rejestracja i logowanie na hasło; hasła są przechowywane jako bezpieczne hashe.
+- Przy rejestracji wybierasz jeden tryb konta: zleceniodawca albo zleceniobiorca. Zleceniobiorca otrzymuje profil z nazwą i miastem.
+- Publikacja zlecenia z kategorią, opisem, budżetem, lokalizacją, trybem i pilnością jest dostępna dla zalogowanych zleceniodawców.
+- Składanie oferty z proponowaną ceną, terminem i wiadomością jest dostępne dla zalogowanych zleceniobiorców.
+- Konta demonstracyjne: `klient@fixmatch.test` oraz `fachowiec@fixmatch.test`; oba używają hasła `demo1234`.
+- W razie potrzeby odtwórz przykładową bazę poleceniem `php bin/console doctrine:fixtures:load --no-interaction`.
 
 ## Testy
 

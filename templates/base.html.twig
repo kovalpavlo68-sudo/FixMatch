@@ -7,16 +7,36 @@
     <title>{% block title %}FixMatch — znajdź fachowca{% endblock %}</title>
     <link rel="stylesheet" href="{{ asset('build/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/theme.css') }}">
 </head>
 <body>
-<header class="site-header">
+<header class="site-header navbar navbar-expand-lg">
     <div class="container nav">
         <a class="brand" href="{{ path('app_home') }}"><span class="brand-mark">F</span> FixMatch</a>
-        <nav aria-label="Nawigacja główna">
-            <a href="{{ path('job_index') }}">Zlecenia</a>
-            <a href="{{ path('contractor_index') }}">Fachowcy</a>
-            <a class="button button-small" href="{{ path('job_new') }}">Dodaj zlecenie</a>
-        </nav>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="Otwórz menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="main-navigation">
+            <nav class="navbar-nav ms-auto align-items-lg-center gap-lg-3" aria-label="Nawigacja główna">
+                <a class="nav-link" href="{{ path('job_index') }}">Zlecenia</a>
+                <a class="nav-link" href="{{ path('contractor_index') }}">Fachowcy</a>
+                {% if app.user %}
+                    {% if is_granted('ROLE_CLIENT') %}
+                        <a class="button btn btn-success button-small" href="{{ path('job_new') }}">Dodaj zlecenie</a>
+                    {% else %}
+                        <a class="button btn btn-success button-small" href="{{ path('job_index') }}">Znajdź zlecenie</a>
+                    {% endif %}
+                    <span class="account-name">{{ app.user.fullName }}</span>
+                    <form method="post" action="{{ path('app_logout') }}" class="logout-form">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button class="nav-link logout-button" type="submit">Wyloguj</button>
+                    </form>
+                {% else %}
+                    <a class="nav-link" href="{{ path('app_login') }}">Zaloguj się</a>
+                    <a class="button btn btn-success button-small" href="{{ path('app_register') }}">Utwórz konto</a>
+                {% endif %}
+            </nav>
+        </div>
     </div>
 </header>
 <main>
@@ -33,5 +53,6 @@
         <span>Dobry fachowiec. Dobra współpraca.</span>
     </div>
 </footer>
+<script src="{{ asset('build/bootstrap.bundle.min.js') }}" defer></script>
 </body>
 </html>

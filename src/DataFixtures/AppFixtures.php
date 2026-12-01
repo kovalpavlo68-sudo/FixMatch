@@ -26,13 +26,14 @@ class AppFixtures extends Fixture
             ->setEmail('klient@fixmatch.test')
             ->setFirstName('Anna')
             ->setLastName('Nowak')
-            ->setPassword($this->passwordHasher->hashPassword(new User(), 'demo1234'));
+            ->setRoles(['ROLE_CLIENT']);
+        $client->setPassword($this->passwordHasher->hashPassword($client, 'demo1234'));
         $contractor = (new User())
             ->setEmail('fachowiec@fixmatch.test')
             ->setFirstName('Marek')
             ->setLastName('Kowalski')
-            ->setPassword($this->passwordHasher->hashPassword(new User(), 'demo1234'))
             ->setRoles(['ROLE_CONTRACTOR']);
+        $contractor->setPassword($this->passwordHasher->hashPassword($contractor, 'demo1234'));
 
         $manager->persist($client);
         $manager->persist($contractor);
