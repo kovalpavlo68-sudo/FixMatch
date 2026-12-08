@@ -151,6 +151,7 @@ class JobRequest extends MarketplaceEntity
     public function getCategory(): Category { return $this->category; }
     public function getStatus(): string { return $this->status; }
     public function setClient(User $client): self { $this->client = $client; return $this; }
+    public function setStatus(string $status): self { $this->status = $status; return $this; }
     public function setCategory(Category $category): self { $this->category = $category; return $this; }
     public function setTitle(string $title): self { $this->title = $title; return $this; }
     public function setDescription(string $description): self { $this->description = $description; return $this; }

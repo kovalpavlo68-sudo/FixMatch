@@ -12,5 +12,5 @@
     }
   },
   "postCreateCommand": "composer install && npm ci && php bin/console doctrine:migrations:migrate --no-interaction && php bin/console doctrine:fixtures:load --no-interaction",
-  "postStartCommand": "php -S 0.0.0.0:8000 -t public public/router.php > /tmp/fixmatch-server.log 2>&1 &"
+  "postStartCommand": "if [ -n \"$CODESPACE_NAME\" ] && [ -n \"$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN\" ]; then APP_URL=\"https://$CODESPACE_NAME-8000.$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN\"; else APP_URL=\"http://127.0.0.1:8000\"; fi; export APP_URL; php -S 0.0.0.0:8000 -t public public/router.php > /tmp/fixmatch-server.log 2>&1 &"
 }

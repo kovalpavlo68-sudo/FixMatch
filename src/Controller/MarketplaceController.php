@@ -27,7 +27,7 @@ class MarketplaceController extends AbstractController
     {
         $jobs = $entityManager->getRepository(JobRequest::class)->findBy(
             ['status' => 'published'],
-            ['createdAt' => 'DESC'],
+            ['createdAt' => 'DESC', 'id' => 'DESC'],
             3,
         );
         $categories = $entityManager->getRepository(Category::class)->findBy(['active' => true], ['name' => 'ASC']);
@@ -42,7 +42,10 @@ class MarketplaceController extends AbstractController
     #[Route('/zlecenia', name: 'job_index', methods: ['GET'])]
     public function jobs(EntityManagerInterface $entityManager): Response
     {
-        $jobs = $entityManager->getRepository(JobRequest::class)->findBy(['status' => 'published'], ['createdAt' => 'DESC']);
+        $jobs = $entityManager->getRepository(JobRequest::class)->findBy(
+            ['status' => 'published'],
+            ['createdAt' => 'DESC', 'id' => 'DESC'],
+        );
 
         return $this->render('marketplace/jobs.html.twig', ['jobs' => $jobs]);
     }
@@ -64,13 +67,13 @@ class MarketplaceController extends AbstractController
                     throw $this->createAccessDeniedException();
                 }
 
-                $job->setClient($client);
+                $job->setClient($client)->setStatus('published');
                 $entityManager->persist($job);
                 $entityManager->flush();
 
                 $this->addFlash('success', 'Twoje zlecenie zostało opublikowane.');
 
-                return $this->redirectToRoute('job_show', ['id' => $job->getId()]);
+                return $this->redirectToRoute('job_index');
             }
         }
 

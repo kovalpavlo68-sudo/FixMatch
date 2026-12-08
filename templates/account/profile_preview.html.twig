@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Podgląd profilu — FixMatch{% endblock %}
+
+{% block body %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">TWÓJ PROFIL</p>
+        <h1>{{ user.fullName }}</h1>
+        <p>Podgląd danych Twojego konta.</p>
+    </div>
+</section>
+<section class="section container">
+    <div class="dashboard-panel">
+        {% if isContractor %}
+            <h2>Profil fachowca</h2>
+            <p>Twój profil fachowca nie jest jeszcze skonfigurowany.</p>
+        {% else %}
+            <h2>Profil zleceniodawcy</h2>
+            <p><strong>Imię i nazwisko:</strong> {{ user.fullName }}</p>
+            <p><strong>Adres e-mail:</strong> {{ user.email }}</p>
+        {% endif %}
+        <a class="button button-quiet" href="{{ path('app_dashboard') }}">Wróć do mojego konta</a>
+    </div>
+</section>
+{% endblock %}

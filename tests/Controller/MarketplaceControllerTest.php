@@ -57,11 +57,20 @@ final class MarketplaceControllerTest extends WebTestCase
         $form['job_request[description]'] = 'Potrzebuję rzetelnej pomocy przy montażu trzech półek na ścianie.';
         $this->client->submit($form);
 
-        self::assertResponseRedirects();
-        $this->client->followRedirect();
+        self::assertResponseRedirects('/zlecenia');
+        $crawler = $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.flash-success', 'Twoje zlecenie zostało opublikowane.');
+        self::assertSelectorTextContains('.job-card', 'Montaż półek w salonie');
+        self::assertSame('Montaż półek w salonie', trim($crawler->filter('.job-card h3')->first()->text()));
+
+        $crawler = $this->client->click($crawler->selectLink('Montaż półek w salonie')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Montaż półek w salonie');
-        self::assertSame(4, static::getContainer()->get(EntityManagerInterface::class)->getRepository(JobRequest::class)->count([]));
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        self::assertSame(4, $entityManager->getRepository(JobRequest::class)->count([]));
+        self::assertSame('published', $entityManager->getRepository(JobRequest::class)
+            ->findOneBy(['title' => 'Montaż półek w salonie'])->getStatus());
     }
 
     public function testContractorCanSubmitAnOfferForAPublishedJob(): void
@@ -146,6 +155,9 @@ final class MarketplaceControllerTest extends WebTestCase
     public function testGuestCannotOpenAccountOrAddPortfolioItems(): void
     {
         $this->client->request('GET', '/konto');
+        self::assertResponseRedirects('/logowanie');
+
+        $this->client->request('GET', '/konto/profil');
         self::assertResponseRedirects('/logowanie');
 
         $this->client->request('POST', '/konto/portfolio/dodaj');
@@ -278,9 +290,9 @@ final class MarketplaceControllerTest extends WebTestCase
         $form['_password'] = 'demo1234';
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/konto');
+        self::assertResponseRedirects('/konto/profil');
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('h1', 'Witaj, Anna!');
+        self::assertSelectorTextContains('h1', 'Anna Nowak');
         self::assertSelectorTextContains('.account-name', 'Anna Nowak');
 
         $this->client->request('POST', '/wyloguj');
@@ -302,13 +314,14 @@ final class MarketplaceControllerTest extends WebTestCase
         $form['_password'] = 'demo1234';
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/konto');
+        self::assertResponseRedirects('/konto/profil');
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/fachowcy/1');
         $this->client->followRedirect();
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Witaj, Marek!');
-        self::assertSelectorTextContains('.dashboard-panel', 'Marek — Fachowe Wykończenia');
-        self::assertSelectorExists('form[enctype="multipart/form-data"]');
+        self::assertSelectorTextContains('h1', 'Marek — Fachowe Wykończenia');
+        self::assertSelectorTextContains('.contractor-description', 'Kompleksowe remonty mieszkań');
     }
 
     public function testInvalidLoginShowsAnErrorAndKeepsTheUserOnTheLoginPage(): void
@@ -342,6 +355,30 @@ final class MarketplaceControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Witaj, Marek!');
         self::assertSelectorTextContains('.dashboard-panel', 'Marek — Fachowe Wykończenia');
         self::assertSelectorExists('a[href="/zlecenia"]');
+    }
+
+    public function testClientCanPreviewTheirOwnProfile(): void
+    {
+        $this->loginAs('klient@fixmatch.test');
+
+        $this->client->request('GET', '/konto/profil');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Anna Nowak');
+        self::assertSelectorTextContains('.dashboard-panel', 'klient@fixmatch.test');
+    }
+
+    public function testContractorProfilePreviewOpensTheirPublicProfile(): void
+    {
+        $this->loginAs('fachowiec@fixmatch.test');
+
+        $this->client->request('GET', '/konto/profil');
+
+        self::assertResponseRedirects('/fachowcy/1');
+        $this->client->followRedirect();
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Marek — Fachowe Wykończenia');
     }
 
     public function testClientCanStartADirectConversationFromAContractorProfile(): void
