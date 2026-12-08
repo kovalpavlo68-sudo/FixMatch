@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\ContractorProfile;
+use App\Entity\JobRequest;
 use App\Entity\User;
 use App\Form\Model\RegistrationData;
 use App\Form\RegistrationType;
@@ -12,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 final class AccountController extends AbstractController
@@ -23,7 +25,7 @@ final class AccountController extends AbstractController
         UserPasswordHasherInterface $passwordHasher,
     ): Response {
         if ($this->getUser() !== null) {
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_dashboard');
         }
 
         $data = new RegistrationData();
@@ -33,6 +35,9 @@ final class AccountController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             if ($data->accountType === 'contractor' && trim($data->displayName) === '') {
                 $form->get('displayName')->addError(new \Symfony\Component\Form\FormError('Podaj nazwę fachowca lub firmy.'));
+            }
+            if ($data->accountType === 'contractor' && trim($data->description) === '') {
+                $form->get('description')->addError(new \Symfony\Component\Form\FormError('Podaj opis usług.'));
             }
             if ($data->accountType === 'contractor' && trim($data->city) === '') {
                 $form->get('city')->addError(new \Symfony\Component\Form\FormError('Podaj miasto działania.'));
@@ -76,12 +81,41 @@ final class AccountController extends AbstractController
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->getUser() !== null) {
-            return $this->redirectToRoute('app_home');
+            return $this->redirectToRoute('app_dashboard');
         }
 
         return $this->render('account/login.html.twig', [
             'last_username' => $authenticationUtils->getLastUsername(),
             'login_error' => $authenticationUtils->getLastAuthenticationError() ? 'Nieprawidłowy e-mail lub hasło.' : null,
+        ]);
+    }
+
+    #[Route('/konto', name: 'app_dashboard', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function dashboard(EntityManagerInterface $entityManager): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $isClient = $user->hasRole('ROLE_CLIENT');
+        $jobs = $isClient
+            ? $entityManager->getRepository(JobRequest::class)->findBy(
+                ['client' => $user],
+                ['createdAt' => 'DESC'],
+                5,
+            )
+            : [];
+        $profile = $user->hasRole('ROLE_CONTRACTOR')
+            ? $entityManager->getRepository(ContractorProfile::class)->findOneBy(['user' => $user])
+            : null;
+
+        return $this->render('account/dashboard.html.twig', [
+            'user' => $user,
+            'isClient' => $isClient,
+            'jobs' => $jobs,
+            'profile' => $profile,
         ]);
     }
 

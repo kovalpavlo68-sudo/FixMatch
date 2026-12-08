@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Moje konto — FixMatch{% endblock %}
+
+{% block body %}
+<section class="dashboard-hero">
+    <div class="container">
+        <p class="eyebrow">PANEL UŻYTKOWNIKA</p>
+        <h1>Witaj, {{ user.firstName }}!</h1>
+        <p>
+            {% if isClient %}
+                Zarządzaj swoimi zleceniami i znajdź sprawdzonego fachowca.
+            {% else %}
+                Przeglądaj nowe zlecenia i rozwijaj swoją działalność.
+            {% endif %}
+        </p>
+    </div>
+</section>
+
+<section class="section container dashboard-content">
+    <div class="dashboard-panel">
+        {% if isClient %}
+            <h2>Twoje zlecenia</h2>
+            {% for job in jobs %}
+                <div class="dashboard-job">
+                    <div>
+                        {% if job.status == 'published' %}
+                            <a href="{{ path('job_show', {id: job.id}) }}">{{ job.title }}</a>
+                        {% else %}
+                            <strong>{{ job.title }}</strong>
+                        {% endif %}
+                        <small>{{ job.category.name }} · {{ job.createdAt|date('d.m.Y') }}</small>
+                    </div>
+                    <span class="dashboard-job-status">
+                        {{ job.status == 'published' ? 'Opublikowane' : job.status }}
+                    </span>
+                </div>
+            {% else %}
+                <p class="empty-state">Nie masz jeszcze zleceń. Dodaj pierwsze, aby otrzymać oferty.</p>
+            {% endfor %}
+        {% else %}
+            <h2>Twój profil fachowca</h2>
+            {% if profile %}
+                <p><strong>{{ profile.displayName }}</strong></p>
+                <p>{{ profile.city }}</p>
+                {% if profile.description %}
+                    <p>{{ profile.description }}</p>
+                {% else %}
+                    <p>Uzupełnij opis, aby klienci mogli lepiej poznać Twoje usługi.</p>
+                {% endif %}
+            {% else %}
+                <p>Twój profil fachowca nie jest jeszcze skonfigurowany.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <aside class="dashboard-panel">
+        <h2>Szybkie działania</h2>
+        <div class="dashboard-actions">
+            {% if isClient %}
+                <a class="button" href="{{ path('job_new') }}">Dodaj zlecenie <span aria-hidden="true">→</span></a>
+                <a class="button button-quiet" href="{{ path('contractor_index') }}">Znajdź fachowca</a>
+            {% else %}
+                <a class="button" href="{{ path('job_index') }}">Przeglądaj zlecenia <span aria-hidden="true">→</span></a>
+                <a class="button button-quiet" href="{{ path('contractor_index') }}">Zobacz profile fachowców</a>
+            {% endif %}
+        </div>
+        <div class="dashboard-account-details">
+            <strong>{{ user.fullName }}</strong><br>
+            {{ user.email }}
+        </div>
+    </aside>
+</section>
+{% endblock %}

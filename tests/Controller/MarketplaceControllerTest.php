@@ -133,6 +133,48 @@ final class MarketplaceControllerTest extends WebTestCase
         );
     }
 
+    public function testClientRegistrationHidesContractorFieldsAndDoesNotCreateAProfile(): void
+    {
+        $crawler = $this->client->request('GET', '/rejestracja');
+        self::assertSelectorExists('[data-contractor-fields][hidden]');
+
+        $form = $crawler->selectButton('Utwórz konto →')->form();
+        $form['registration[firstName]'] = 'Anna';
+        $form['registration[lastName]'] = 'Klientka';
+        $form['registration[email]'] = 'anna@example.test';
+        $form['registration[accountType]'] = 'client';
+        $form['registration[plainPassword][first]'] = 'bezpieczne123';
+        $form['registration[plainPassword][second]'] = 'bezpieczne123';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/logowanie');
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $user = $entityManager->getRepository(User::class)->findOneBy(['email' => 'anna@example.test']);
+        self::assertInstanceOf(User::class, $user);
+        self::assertTrue($user->hasRole('ROLE_CLIENT'));
+        self::assertNull($entityManager->getRepository(ContractorProfile::class)->findOneBy(['user' => $user]));
+    }
+
+    public function testContractorRegistrationRequiresANameAndServiceDescription(): void
+    {
+        $crawler = $this->client->request('GET', '/rejestracja');
+        $form = $crawler->selectButton('Utwórz konto →')->form();
+        $form['registration[firstName]'] = 'Jan';
+        $form['registration[lastName]'] = 'Fachowiec';
+        $form['registration[email]'] = 'jan@example.test';
+        $form['registration[accountType]'] = 'contractor';
+        $form['registration[city]'] = 'Kraków';
+        $form['registration[plainPassword][first]'] = 'bezpieczne123';
+        $form['registration[plainPassword][second]'] = 'bezpieczne123';
+        $crawler = $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Podaj nazwę fachowca lub firmy.', $crawler->filter('body')->text());
+        self::assertStringContainsString('Podaj opis usług.', $crawler->filter('body')->text());
+        self::assertNull(static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(User::class)->findOneBy(['email' => 'jan@example.test']));
+    }
+
     public function testRegisteredUserCanLogInAndLogOut(): void
     {
         $crawler = $this->client->request('GET', '/logowanie');
@@ -141,13 +183,26 @@ final class MarketplaceControllerTest extends WebTestCase
         $form['_password'] = 'demo1234';
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/konto');
         $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('h1', 'Witaj, Anna!');
         self::assertSelectorTextContains('.account-name', 'Anna Nowak');
 
         $logout = $crawler->selectButton('Wyloguj')->form();
         $this->client->submit($logout);
         self::assertResponseRedirects('/');
+    }
+
+    public function testContractorCanViewTheirAccountDashboard(): void
+    {
+        $this->loginAs('fachowiec@fixmatch.test');
+
+        $this->client->request('GET', '/konto');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Witaj, Marek!');
+        self::assertSelectorTextContains('.dashboard-panel', 'Marek — Fachowe Wykończenia');
+        self::assertSelectorExists('a[href="/zlecenia"]');
     }
 
     private function loginAs(string $email): void

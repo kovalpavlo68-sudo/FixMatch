@@ -42,18 +42,21 @@ final class RegistrationType extends AbstractType
             ->add('displayName', TextType::class, [
                 'label' => 'Nazwa fachowca lub firmy',
                 'required' => false,
+                'empty_data' => '',
                 'attr' => ['class' => 'form-control', 'autocomplete' => 'organization'],
                 'help' => 'Wymagane dla konta zleceniobiorcy.',
             ])
             ->add('city', TextType::class, [
                 'label' => 'Miasto działania',
                 'required' => false,
+                'empty_data' => '',
                 'attr' => ['class' => 'form-control', 'autocomplete' => 'address-level2'],
                 'help' => 'Wymagane dla konta zleceniobiorcy.',
             ])
             ->add('description', TextareaType::class, [
                 'label' => 'Opis usług',
                 'required' => false,
+                'empty_data' => '',
                 'attr' => ['class' => 'form-control', 'rows' => 3],
             ])
             ->add('plainPassword', RepeatedType::class, [

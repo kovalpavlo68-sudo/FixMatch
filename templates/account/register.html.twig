@@ -12,12 +12,12 @@
 </section>
 <section class="container auth-layout register-layout">
     <div class="form-panel auth-panel">
-        {{ form_start(form, {attr: {class: 'stacked-form'}}) }}
+        {{ form_start(form, {attr: {class: 'stacked-form', 'data-registration-form': ''}}) }}
         {{ form_errors(form) }}
         <div class="form-row">{{ form_row(form.firstName) }}{{ form_row(form.lastName) }}</div>
         {{ form_row(form.email) }}
         {{ form_row(form.accountType) }}
-        <div class="contractor-fields">
+        <div class="contractor-fields" data-contractor-fields {% if form.accountType.vars.data != 'contractor' %}hidden{% endif %}>
             <p class="eyebrow">PROFIL ZLECENIOBIORCY</p>
             <p class="field-help">Te dane są potrzebne tylko wtedy, gdy wybierzesz konto zleceniobiorcy.</p>
             {{ form_row(form.displayName) }}
@@ -39,4 +39,21 @@
         <p>Hasło przechowujemy wyłącznie w postaci bezpiecznego hasha.</p>
     </aside>
 </section>
+<script>
+    const registrationForm = document.querySelector('[data-registration-form]');
+    const accountTypeField = registrationForm.querySelector('[name="registration[accountType]"]');
+    const contractorFields = registrationForm.querySelector('[data-contractor-fields]');
+    const contractorInputs = contractorFields.querySelectorAll('input, textarea');
+
+    const updateContractorFields = () => {
+        const isContractor = accountTypeField.value === 'contractor';
+        contractorFields.hidden = !isContractor;
+        contractorInputs.forEach((input) => {
+            input.required = isContractor;
+        });
+    };
+
+    accountTypeField.addEventListener('change', updateContractorFields);
+    updateContractorFields();
+</script>
 {% endblock %}

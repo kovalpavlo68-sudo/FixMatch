@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="FixMatch łączy klientów ze sprawdzonymi fachowcami.">
     <title>{% block title %}FixMatch — znajdź fachowca{% endblock %}</title>
-    <link rel="stylesheet" href="{{ asset('build/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
-    <link rel="stylesheet" href="{{ asset('styles/theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('build/bootstrap.min.css') }}?v=5.3.9">
+    <link rel="stylesheet" href="{{ asset('styles/app.css') }}?v=20261208">
+    <link rel="stylesheet" href="{{ asset('styles/theme.css') }}?v=20261208.1">
 </head>
 <body>
 <header class="site-header navbar navbar-expand-lg">
@@ -21,6 +21,7 @@
                 <a class="nav-link" href="{{ path('job_index') }}">Zlecenia</a>
                 <a class="nav-link" href="{{ path('contractor_index') }}">Fachowcy</a>
                 {% if app.user %}
+                    <a class="nav-link" href="{{ path('app_dashboard') }}">Moje konto</a>
                     {% if is_granted('ROLE_CLIENT') %}
                         <a class="button btn btn-success button-small" href="{{ path('job_new') }}">Dodaj zlecenie</a>
                     {% else %}
@@ -53,6 +54,6 @@
         <span>Dobry fachowiec. Dobra współpraca.</span>
     </div>
 </footer>
-<script src="{{ asset('build/bootstrap.bundle.min.js') }}" defer></script>
+<script src="{{ asset('build/bootstrap.bundle.min.js') }}?v=5.3.9" defer></script>
 </body>
 </html>

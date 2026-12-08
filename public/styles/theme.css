@@ -312,6 +312,98 @@ body {
     box-shadow: 0 5px 16px rgba(25, 49, 35, .06);
 }
 
+.dashboard-hero {
+    padding: 54px 0;
+    background: linear-gradient(120deg, #102b23, #1c4937);
+    color: #fff;
+}
+
+.dashboard-hero .eyebrow {
+    color: #9ce5b7;
+}
+
+.dashboard-hero h1 {
+    margin-bottom: .5rem;
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+}
+
+.dashboard-hero p:last-child {
+    margin: 0;
+    color: #d0dfd6;
+}
+
+.dashboard-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(250px, .7fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.dashboard-panel {
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 26px rgba(25, 49, 35, .05);
+}
+
+.dashboard-panel h2 {
+    margin: 0 0 18px;
+    font-size: 1.35rem;
+}
+
+.dashboard-job {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+}
+
+.dashboard-job a {
+    font-weight: 700;
+}
+
+.dashboard-job a:hover {
+    color: var(--green);
+}
+
+.dashboard-job small {
+    display: block;
+    color: var(--muted);
+}
+
+.dashboard-job-status {
+    align-self: center;
+    color: var(--green);
+    font-size: .78rem;
+    font-weight: 700;
+}
+
+.dashboard-actions {
+    display: grid;
+    gap: 12px;
+}
+
+.dashboard-actions .button {
+    width: 100%;
+}
+
+.dashboard-account-details {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+    .dashboard-content {
+        grid-template-columns: 1fr;
+    }
+}
+
 .site-footer {
     padding: 34px 0;
     border-top: 0;

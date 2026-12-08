@@ -395,7 +395,7 @@ Otwórz repozytorium w Codespaces. Kontener zdefiniowany w `.devcontainer/devcon
 
 - Strona główna, lista otwartych zleceń i profile fachowców.
 - Rejestracja i logowanie na hasło; hasła są przechowywane jako bezpieczne hashe.
-- Przy rejestracji wybierasz jeden tryb konta: zleceniodawca albo zleceniobiorca. Zleceniobiorca otrzymuje profil z nazwą i miastem.
+- Przy rejestracji wybierasz jeden tryb konta: zleceniodawca albo zleceniobiorca. Pola profilu fachowca są widoczne tylko dla zleceniobiorcy, który musi podać nazwę, opis usług i miasto.
 - Publikacja zlecenia z kategorią, opisem, budżetem, lokalizacją, trybem i pilnością jest dostępna dla zalogowanych zleceniodawców.
 - Składanie oferty z proponowaną ceną, terminem i wiadomością jest dostępne dla zalogowanych zleceniobiorców.
 - Konta demonstracyjne: `klient@fixmatch.test` oraz `fachowiec@fixmatch.test`; oba używają hasła `demo1234`.
