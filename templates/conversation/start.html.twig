@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Napisz do {{ contractor.displayName }} — FixMatch{% endblock %}
+
+{% block body %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">{{ contractor.city }}</p>
+        <h1>Napisz do {{ contractor.displayName }}</h1>
+        <p>Wyślij wiadomość bez dodawania zlecenia. Rozmowa będzie dostępna w Twoich wiadomościach.</p>
+    </div>
+</section>
+<section class="container narrow-form form-panel">
+    {{ form_start(form, {attr: {class: 'stacked-form'}}) }}
+    {{ form_errors(form) }}
+    {{ form_row(form.content) }}
+    <button class="button btn btn-success" type="submit">Rozpocznij rozmowę →</button>
+    {{ form_end(form) }}
+</section>
+{% endblock %}

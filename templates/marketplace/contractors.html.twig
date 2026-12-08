@@ -6,7 +6,7 @@
     {% for contractor in contractors %}
         <article class="contractor-card"><div class="contractor-avatar">{{ contractor.displayName|slice(0, 1)|upper }}</div>
             <p class="eyebrow">{{ contractor.city }}</p><h2>{{ contractor.displayName }}</h2><p>{{ contractor.description }}</p>
-            <span class="verified">✓ Profil fachowca</span></article>
+            <a class="button btn btn-success button-small" href="{{ path('contractor_show', {id: contractor.id}) }}">Zobacz profil</a></article>
     {% else %}<p class="empty-state">Brak dostępnych profili.</p>{% endfor %}
 </div></section>
 {% endblock %}

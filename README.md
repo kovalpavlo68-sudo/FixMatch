@@ -393,9 +393,11 @@ Otwórz repozytorium w Codespaces. Kontener zdefiniowany w `.devcontainer/devcon
 
 ## Funkcje demonstracyjne
 
-- Strona główna, lista otwartych zleceń i profile fachowców.
+- Strona główna, lista otwartych zleceń oraz publiczne profile fachowców z opisem i galerią zdjęć realizacji.
 - Rejestracja i logowanie na hasło; hasła są przechowywane jako bezpieczne hashe.
 - Przy rejestracji wybierasz jeden tryb konta: zleceniodawca albo zleceniobiorca. Pola profilu fachowca są widoczne tylko dla zleceniobiorcy, który musi podać nazwę, opis usług i miasto.
+- Zleceniobiorca może dodać do portfolio realizację ze zdjęciem i opisem; akceptowane są pliki JPG, PNG i WebP do 5 MB.
+- Po wysłaniu oferty automatycznie rozpoczyna się czat klienta z fachowcem. Klient może też napisać do fachowca bez publikowania zlecenia.
 - Publikacja zlecenia z kategorią, opisem, budżetem, lokalizacją, trybem i pilnością jest dostępna dla zalogowanych zleceniodawców.
 - Składanie oferty z proponowaną ceną, terminem i wiadomością jest dostępne dla zalogowanych zleceniobiorców.
 - Konta demonstracyjne: `klient@fixmatch.test` oraz `fachowiec@fixmatch.test`; oba używają hasła `demo1234`.

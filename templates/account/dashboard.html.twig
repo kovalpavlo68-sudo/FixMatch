@@ -51,6 +51,20 @@
             {% else %}
                 <p>Twój profil fachowca nie jest jeszcze skonfigurowany.</p>
             {% endif %}
+            {% if profile and portfolioForm %}
+                <a class="button button-quiet" href="{{ path('contractor_show', {id: profile.id}) }}">Podgląd profilu publicznego</a>
+                <section class="dashboard-portfolio-form">
+                    <h2>Dodaj zdjęcie realizacji</h2>
+                    <p>Dodaj zdjęcie wraz z nazwą i opisem pracy. Dozwolone formaty: JPG, PNG i WebP (maks. 5 MB).</p>
+                    {{ form_start(portfolioForm, {action: path('app_portfolio_add'), attr: {class: 'stacked-form'}}) }}
+                    {{ form_errors(portfolioForm) }}
+                    {{ form_row(portfolioForm.title) }}
+                    {{ form_row(portfolioForm.description) }}
+                    {{ form_row(portfolioForm.photo) }}
+                    <button class="button btn btn-success" type="submit">Dodaj realizację</button>
+                    {{ form_end(portfolioForm) }}
+                </section>
+            {% endif %}
         {% endif %}
     </div>
 

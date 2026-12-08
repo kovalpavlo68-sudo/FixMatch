@@ -16,12 +16,17 @@ security:
             form_login:
                 login_path: app_login
                 check_path: app_login
+                failure_path: app_login
                 enable_csrf: true
                 default_target_path: app_dashboard
             logout:
                 path: app_logout
-                target: app_home
+                target: /
                 enable_csrf: true
     access_control:
+        - { path: ^/konto/portfolio/dodaj$, roles: ROLE_CONTRACTOR }
+        - { path: ^/konto(?:/|$), roles: ROLE_USER }
+        - { path: ^/wiadomosci(?:/|$), roles: ROLE_USER }
+        - { path: ^/fachowcy/\d+/wiadomosci$, roles: ROLE_CLIENT }
         - { path: ^/zlecenia/nowe$, roles: ROLE_CLIENT }
         - { path: ^/zlecenia/\d+/oferta$, roles: ROLE_CONTRACTOR }

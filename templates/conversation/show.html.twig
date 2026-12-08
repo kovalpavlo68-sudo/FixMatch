@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rozmowa — FixMatch{% endblock %}
+
+{% block body %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">{{ conversation.job ? conversation.job.title : 'Wiadomość bez zlecenia' }}</p>
+        <h1>
+            {% if conversation.client.id == currentUser.id %}
+                {{ conversation.contractor.displayName }}
+            {% else %}
+                {{ conversation.client.fullName }}
+            {% endif %}
+        </h1>
+        <p><a href="{{ path('conversation_index') }}">← Wróć do wiadomości</a></p>
+    </div>
+</section>
+<section class="container conversation-layout">
+    <div class="conversation-messages" aria-live="polite">
+        {% for message in messages %}
+            <article class="chat-message{% if message.sender.id == currentUser.id %} chat-message-own{% endif %}">
+                <p class="chat-message-author">{{ message.sender.fullName }}</p>
+                <p>{{ message.content }}</p>
+                <time datetime="{{ message.createdAt|date('c') }}">{{ message.createdAt|date('d.m.Y H:i') }}</time>
+            </article>
+        {% else %}
+            <p class="empty-state">Rozpocznij rozmowę, wysyłając wiadomość.</p>
+        {% endfor %}
+    </div>
+    <div class="conversation-reply form-panel">
+        {{ form_start(form, {attr: {class: 'stacked-form'}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.content) }}
+        <button class="button btn btn-success" type="submit">Wyślij wiadomość →</button>
+        {{ form_end(form) }}
+    </div>
+</section>
+{% endblock %}

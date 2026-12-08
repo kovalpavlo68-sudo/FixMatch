@@ -176,6 +176,13 @@ class Attachment extends MarketplaceEntity
     private User $uploadedBy;
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')] private \DateTimeImmutable $createdAt;
     public function __construct() { $this->createdAt = new \DateTimeImmutable(); }
+    public function setStoragePath(string $storagePath): self { $this->storagePath = $storagePath; return $this; }
+    public function setOriginalName(string $originalName): self { $this->originalName = $originalName; return $this; }
+    public function setMimeType(string $mimeType): self { $this->mimeType = $mimeType; return $this; }
+    public function setSizeBytes(int $sizeBytes): self { $this->sizeBytes = $sizeBytes; return $this; }
+    public function setUploadedBy(User $uploadedBy): self { $this->uploadedBy = $uploadedBy; return $this; }
+    public function getStoragePath(): string { return $this->storagePath; }
+    public function getMimeType(): string { return $this->mimeType; }
 }
 
 #[ORM\Entity]
@@ -207,6 +214,10 @@ class PortfolioItem extends MarketplaceEntity
     public function setContractor(ContractorProfile $contractor): self { $this->contractor = $contractor; return $this; }
     public function setTitle(string $title): self { $this->title = $title; return $this; }
     public function setDescription(string $description): self { $this->description = $description; return $this; }
+    public function getTitle(): string { return $this->title; }
+    public function getDescription(): string { return $this->description; }
+    public function getCompletedDate(): ?\DateTimeImmutable { return $this->completedDate; }
+    public function getContractor(): ContractorProfile { return $this->contractor; }
 }
 
 #[ORM\Entity]
@@ -223,6 +234,10 @@ class PortfolioAttachment
     private Attachment $attachment;
     #[ORM\Column(name: 'image_role', length: 20)] private string $imageRole = 'other';
     #[ORM\Column(name: 'sort_order', type: 'integer')] private int $sortOrder = 0;
+    public function setPortfolioItem(PortfolioItem $portfolioItem): self { $this->portfolioItem = $portfolioItem; return $this; }
+    public function setAttachment(Attachment $attachment): self { $this->attachment = $attachment; return $this; }
+    public function setSortOrder(int $sortOrder): self { $this->sortOrder = $sortOrder; return $this; }
+    public function getAttachment(): Attachment { return $this->attachment; }
 }
 
 #[ORM\Entity]
@@ -288,20 +303,36 @@ class Review extends MarketplaceEntity
 }
 
 #[ORM\Entity]
-#[ORM\Table(name: 'conversation', uniqueConstraints: [new ORM\UniqueConstraint(name: 'uniq_conversation_job_contractor', columns: ['job_id', 'contractor_id'])])]
+#[ORM\Table(name: 'conversation', uniqueConstraints: [
+    new ORM\UniqueConstraint(
+        name: 'uniq_conversation_direct_pair',
+        columns: ['direct_pair_key'],
+    ),
+])]
 class Conversation extends MarketplaceEntity
 {
     #[ORM\ManyToOne(targetEntity: JobRequest::class)]
-    #[ORM\JoinColumn(name: 'job_id', nullable: false)]
-    private JobRequest $job;
+    #[ORM\JoinColumn(name: 'job_id', nullable: true, onDelete: 'CASCADE')]
+    private ?JobRequest $job = null;
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'client_id', nullable: false)]
     private User $client;
     #[ORM\ManyToOne(targetEntity: ContractorProfile::class)]
     #[ORM\JoinColumn(name: 'contractor_id', nullable: false)]
     private ContractorProfile $contractor;
+    #[ORM\Column(name: 'direct_pair_key', length: 100, nullable: true)]
+    private ?string $directPairKey = null;
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')] private \DateTimeImmutable $createdAt;
     public function __construct() { $this->createdAt = new \DateTimeImmutable(); }
+    public function setJob(?JobRequest $job): self { $this->job = $job; return $this; }
+    public function setClient(User $client): self { $this->client = $client; return $this; }
+    public function setContractor(ContractorProfile $contractor): self { $this->contractor = $contractor; return $this; }
+    public function setDirectPairKey(?string $directPairKey): self { $this->directPairKey = $directPairKey; return $this; }
+    public function getJob(): ?JobRequest { return $this->job; }
+    public function getClient(): User { return $this->client; }
+    public function getContractor(): ContractorProfile { return $this->contractor; }
+    public function getDirectPairKey(): ?string { return $this->directPairKey; }
+    public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
 }
 
 #[ORM\Entity]
@@ -318,6 +349,13 @@ class Message extends MarketplaceEntity
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')] private \DateTimeImmutable $createdAt;
     #[ORM\Column(name: 'read_at', type: 'datetime_immutable', nullable: true)] private ?\DateTimeImmutable $readAt = null;
     public function __construct() { $this->createdAt = new \DateTimeImmutable(); }
+    public function setConversation(Conversation $conversation): self { $this->conversation = $conversation; return $this; }
+    public function setSender(User $sender): self { $this->sender = $sender; return $this; }
+    public function setContent(string $content): self { $this->content = $content; return $this; }
+    public function getConversation(): Conversation { return $this->conversation; }
+    public function getSender(): User { return $this->sender; }
+    public function getContent(): string { return $this->content; }
+    public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
 }
 
 #[ORM\Entity]

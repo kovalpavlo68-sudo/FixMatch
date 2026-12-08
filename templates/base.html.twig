@@ -22,6 +22,7 @@
                 <a class="nav-link" href="{{ path('contractor_index') }}">Fachowcy</a>
                 {% if app.user %}
                     <a class="nav-link" href="{{ path('app_dashboard') }}">Moje konto</a>
+                    <a class="nav-link" href="{{ path('conversation_index') }}">Wiadomości</a>
                     {% if is_granted('ROLE_CLIENT') %}
                         <a class="button btn btn-success button-small" href="{{ path('job_new') }}">Dodaj zlecenie</a>
                     {% else %}

@@ -3,13 +3,20 @@
 namespace App\Tests\Controller;
 
 use App\DataFixtures\AppFixtures;
+use App\Entity\Attachment;
+use App\Entity\Bid;
 use App\Entity\Category;
 use App\Entity\ContractorProfile;
+use App\Entity\Conversation;
 use App\Entity\JobRequest;
+use App\Entity\Message;
+use App\Entity\PortfolioAttachment;
+use App\Entity\PortfolioItem;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class MarketplaceControllerTest extends WebTestCase
@@ -68,10 +75,48 @@ final class MarketplaceControllerTest extends WebTestCase
         $form['bid[message]'] = 'Mogę wykonać tę pracę w uzgodnionym terminie.';
         $this->client->submit($form);
 
-        self::assertResponseRedirects('/zlecenia/1');
+        self::assertResponseRedirects();
+        self::assertMatchesRegularExpression('#^/wiadomosci/\d+$#', $this->client->getResponse()->headers->get('Location'));
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.chat-message', 'Mogę wykonać tę pracę w uzgodnionym terminie.');
         self::assertSelectorTextContains('.flash-success', 'Oferta została przekazana klientowi.');
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        self::assertSame(1, $entityManager->getRepository(Conversation::class)->count([]));
+        self::assertSame(1, $entityManager->getRepository(Message::class)->count([]));
+    }
+
+    public function testResubmittingAnExistingOfferOpensItsConversation(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $job = $entityManager->getRepository(JobRequest::class)->find(1);
+        $contractor = $entityManager->getRepository(ContractorProfile::class)->findOneBy([]);
+        self::assertInstanceOf(JobRequest::class, $job);
+        self::assertInstanceOf(ContractorProfile::class, $contractor);
+        $existingBid = (new Bid())
+            ->setJob($job)
+            ->setContractor($contractor)
+            ->setProposedPrice('900.00')
+            ->setMessage('Mogę wykonać tę pracę w uzgodnionym terminie.');
+        $entityManager->persist($existingBid);
+        $entityManager->flush();
+
+        $this->loginAs('fachowiec@fixmatch.test');
+        $crawler = $this->client->request('GET', '/zlecenia/1/oferta');
+        $form = $crawler->selectButton('Wyślij ofertę')->form();
+        $form['bid[proposedPrice]'] = '900';
+        $form['bid[message]'] = 'Mogę wykonać tę pracę w uzgodnionym terminie.';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertMatchesRegularExpression('#^/wiadomosci/\d+$#', $this->client->getResponse()->headers->get('Location'));
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.chat-message', 'Mogę wykonać tę pracę w uzgodnionym terminie.');
+        self::assertSelectorTextContains('.flash-info', 'Ta oferta została już wysłana.');
+        self::assertSame(1, $entityManager->getRepository(Bid::class)->count([]));
+        self::assertSame(1, $entityManager->getRepository(Conversation::class)->count([]));
+        self::assertSame(1, $entityManager->getRepository(Message::class)->count([]));
     }
 
     public function testJobCannotBePublishedWithAnInvertedBudgetRange(): void
@@ -98,12 +143,61 @@ final class MarketplaceControllerTest extends WebTestCase
         self::assertResponseRedirects('/logowanie');
     }
 
+    public function testGuestCannotOpenAccountOrAddPortfolioItems(): void
+    {
+        $this->client->request('GET', '/konto');
+        self::assertResponseRedirects('/logowanie');
+
+        $this->client->request('POST', '/konto/portfolio/dodaj');
+        self::assertResponseRedirects('/logowanie');
+    }
+
+    public function testContractorCannotOpenClientOnlyAccountActions(): void
+    {
+        $this->loginAs('fachowiec@fixmatch.test');
+
+        $this->client->request('GET', '/zlecenia/nowe');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testClientCannotSubmitAContractorOffer(): void
     {
         $this->loginAs('klient@fixmatch.test');
         $this->client->request('GET', '/zlecenia/1/oferta');
 
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testGuestCanViewContractorDescriptionAndPortfolioPhotos(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $contractor = $entityManager->getRepository(ContractorProfile::class)->findOneBy([]);
+        self::assertInstanceOf(ContractorProfile::class, $contractor);
+        $user = $contractor->getUser();
+        $portfolioItem = $entityManager->getRepository(PortfolioItem::class)->findOneBy(['contractor' => $contractor]);
+        self::assertInstanceOf(PortfolioItem::class, $portfolioItem);
+
+        $attachment = (new Attachment())
+            ->setStoragePath('uploads/portfolio/finished-room.jpg')
+            ->setOriginalName('finished-room.jpg')
+            ->setMimeType('image/jpeg')
+            ->setUploadedBy($user);
+        $portfolioAttachment = (new PortfolioAttachment())
+            ->setPortfolioItem($portfolioItem)
+            ->setAttachment($attachment)
+            ->setSortOrder(0);
+        $entityManager->persist($attachment);
+        $entityManager->persist($portfolioAttachment);
+        $entityManager->flush();
+
+        $this->client->request('GET', '/fachowcy/'.$contractor->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.contractor-description', $contractor->getDescription());
+        self::assertSelectorTextContains('.portfolio-card', $portfolioItem->getTitle());
+        self::assertSelectorExists('img[src="/uploads/portfolio/finished-room.jpg"]');
+        self::assertSelectorExists('a[href="/logowanie"]');
     }
 
     public function testRegistrationHashesPasswordAndCreatesContractorProfile(): void
@@ -191,6 +285,32 @@ final class MarketplaceControllerTest extends WebTestCase
         $logout = $crawler->selectButton('Wyloguj')->form();
         $this->client->submit($logout);
         self::assertResponseRedirects('/');
+
+        $crawler = $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Znajdź fachowca.');
+        self::assertSelectorExists('a[href="/logowanie"]');
+    }
+
+    public function testInvalidLoginShowsAnErrorAndKeepsTheUserOnTheLoginPage(): void
+    {
+        foreach ([
+            ['klient@fixmatch.test', 'bledne-haslo'],
+            ['nieistniejacy@fixmatch.test', 'demo1234'],
+        ] as [$email, $password]) {
+            $crawler = $this->client->request('GET', '/logowanie');
+            $form = $crawler->selectButton('Zaloguj się →')->form();
+            $form['_username'] = $email;
+            $form['_password'] = $password;
+            $this->client->submit($form);
+
+            self::assertResponseRedirects('/logowanie');
+            $crawler = $this->client->followRedirect();
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('[role="alert"]', 'Nieprawidłowy e-mail lub hasło.');
+            self::assertSame($email, $crawler->filter('#username')->attr('value'));
+        }
     }
 
     public function testContractorCanViewTheirAccountDashboard(): void
@@ -203,6 +323,117 @@ final class MarketplaceControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Witaj, Marek!');
         self::assertSelectorTextContains('.dashboard-panel', 'Marek — Fachowe Wykończenia');
         self::assertSelectorExists('a[href="/zlecenia"]');
+    }
+
+    public function testClientCanStartADirectConversationFromAContractorProfile(): void
+    {
+        $this->loginAs('klient@fixmatch.test');
+        $crawler = $this->client->request('GET', '/fachowcy/1');
+        self::assertSelectorExists('a[href="/fachowcy/1/wiadomosci"]');
+        $crawler = $this->client->click($crawler->selectLink('Napisz bez zlecenia')->link());
+        self::assertResponseIsSuccessful();
+
+        $form = $crawler->selectButton('Rozpocznij rozmowę →')->form();
+        $form['message[content]'] = 'Czy podejmie się Pan remontu łazienki?';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects();
+        self::assertMatchesRegularExpression('#^/wiadomosci/\d+$#', $this->client->getResponse()->headers->get('Location'));
+        $this->client->followRedirect();
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.chat-message', 'Czy podejmie się Pan remontu łazienki?');
+        $conversation = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Conversation::class)->findOneBy([]);
+        self::assertInstanceOf(Conversation::class, $conversation);
+        self::assertNull($conversation->getJob());
+        self::assertSame('klient@fixmatch.test', $conversation->getClient()->getEmail());
+    }
+
+    public function testOnlyConversationParticipantsCanReadTheChat(): void
+    {
+        $this->loginAs('klient@fixmatch.test');
+        $crawler = $this->client->request('GET', '/fachowcy/1/wiadomosci');
+        $form = $crawler->selectButton('Rozpocznij rozmowę →')->form();
+        $form['message[content]'] = 'Witam, proszę o kontakt.';
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+
+        $conversation = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Conversation::class)->findOneBy([]);
+        self::assertInstanceOf(Conversation::class, $conversation);
+
+        $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
+        $otherClient = (new User())
+            ->setEmail('inny-klient@example.test')
+            ->setFirstName('Inny')
+            ->setLastName('Klient')
+            ->setRoles(['ROLE_CLIENT']);
+        $otherClient->setPassword($hasher->hashPassword($otherClient, 'bezpieczne123'));
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($otherClient);
+        $entityManager->flush();
+
+        $this->client->loginUser($otherClient);
+        $this->client->request('GET', '/wiadomosci/'.$conversation->getId());
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testContractorCanAddAPortfolioPhotoAndDescription(): void
+    {
+        $this->loginAs('fachowiec@fixmatch.test');
+        $crawler = $this->client->request('GET', '/konto');
+        self::assertSelectorExists('form[enctype="multipart/form-data"]');
+
+        $temporaryImage = tempnam(sys_get_temp_dir(), 'fixmatch-upload-');
+        self::assertNotFalse($temporaryImage);
+        file_put_contents(
+            $temporaryImage,
+            (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', true),
+        );
+        $storedImage = null;
+
+        try {
+            $form = $crawler->selectButton('Dodaj realizację')->form();
+            $form['portfolio_item[title]'] = 'Kuchnia po remoncie';
+            $form['portfolio_item[description]'] = 'Nowa zabudowa i wykończenie ścian.';
+            $form['portfolio_item[photo]'] = new UploadedFile($temporaryImage, 'realizacja.png', 'image/png', null, true);
+            $this->client->submit($form);
+
+            self::assertResponseRedirects('/konto');
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('[role="status"]', 'Realizacja została dodana do portfolio.');
+
+            $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+            $item = $entityManager->getRepository(PortfolioItem::class)->findOneBy(['title' => 'Kuchnia po remoncie']);
+            self::assertInstanceOf(PortfolioItem::class, $item);
+            self::assertSame('Nowa zabudowa i wykończenie ścian.', $item->getDescription());
+            self::assertSame('fachowiec@fixmatch.test', $item->getContractor()->getUser()->getEmail());
+
+            $portfolioAttachment = $entityManager->getRepository(PortfolioAttachment::class)
+                ->findOneBy(['portfolioItem' => $item]);
+            self::assertInstanceOf(PortfolioAttachment::class, $portfolioAttachment);
+            $attachment = $portfolioAttachment->getAttachment();
+            $storedImage = dirname(__DIR__, 2).'/public/'.$attachment->getStoragePath();
+            self::assertFileExists($storedImage);
+        } finally {
+            if ($storedImage !== null && is_file($storedImage)) {
+                unlink($storedImage);
+            }
+            if (is_file($temporaryImage)) {
+                unlink($temporaryImage);
+            }
+        }
+    }
+
+    public function testClientCannotAddAPortfolioPhoto(): void
+    {
+        $this->loginAs('klient@fixmatch.test');
+
+        $this->client->request('POST', '/konto/portfolio/dodaj');
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     private function loginAs(string $email): void

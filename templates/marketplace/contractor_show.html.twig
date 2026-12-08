@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ contractor.displayName }} — FixMatch{% endblock %}
+
+{% block body %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">{{ contractor.city }}</p>
+        <h1>{{ contractor.displayName }}</h1>
+        <p>Profil fachowca i przykłady zrealizowanych prac.</p>
+    </div>
+</section>
+<section class="container contractor-profile-layout">
+    <a class="back-link" href="{{ path('contractor_index') }}">← Wróć do fachowców</a>
+    <section class="contractor-description">
+        <p class="eyebrow">O FACHOWCU</p>
+        <h2>Opis usług</h2>
+        <p>{{ contractor.description }}</p>
+        {% if is_granted('ROLE_CLIENT') and app.user.id != contractor.user.id %}
+            <a class="button btn btn-success" href="{{ path('conversation_start', {id: contractor.id}) }}">Napisz bez zlecenia →</a>
+        {% elseif not app.user %}
+            <a class="button btn btn-success" href="{{ path('app_login') }}">Zaloguj się, aby napisać →</a>
+        {% endif %}
+    </section>
+
+    <section class="contractor-portfolio">
+        <p class="eyebrow">PORTFOLIO</p>
+        <h2>Ukończone realizacje</h2>
+        <div class="portfolio-list">
+            {% for project in portfolio %}
+                <article class="portfolio-card">
+                    <h3>{{ project.item.title }}</h3>
+                    <p>{{ project.item.description }}</p>
+                    {% if project.item.completedDate %}
+                        <p class="portfolio-date">Realizacja: {{ project.item.completedDate|date('d.m.Y') }}</p>
+                    {% endif %}
+                    {% if project.images %}
+                        <div class="portfolio-gallery">
+                            {% for image in project.images %}
+                                <img src="{{ asset(image.attachment.storagePath) }}" alt="Zdjęcie realizacji: {{ project.item.title }}" loading="lazy">
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </article>
+            {% else %}
+                <p class="empty-state">Fachowiec nie dodał jeszcze realizacji do portfolio.</p>
+            {% endfor %}
+        </div>
+    </section>
+</section>
+{% endblock %}

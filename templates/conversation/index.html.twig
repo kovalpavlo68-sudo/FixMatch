@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Wiadomości — FixMatch{% endblock %}
+
+{% block body %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">TWOJE ROZMOWY</p>
+        <h1>Wiadomości</h1>
+        <p>Rozmawiaj z klientami i fachowcami w jednym miejscu.</p>
+    </div>
+</section>
+<section class="section container">
+    <div class="conversation-list">
+        {% for conversation in conversations %}
+            {% set otherParty = conversation.client.id == app.user.id ? conversation.contractor.user : conversation.client %}
+            <a class="conversation-preview" href="{{ path('conversation_show', {id: conversation.id}) }}">
+                <span class="conversation-avatar">{{ otherParty.fullName|slice(0, 1)|upper }}</span>
+                <span>
+                    <strong>{{ otherParty.fullName }}</strong>
+                    <small>{{ conversation.job ? 'Zlecenie: '~conversation.job.title : 'Wiadomość bez zlecenia' }}</small>
+                </span>
+                <span class="conversation-open">Otwórz →</span>
+            </a>
+        {% else %}
+            <p class="empty-state">Nie masz jeszcze żadnych rozmów.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
