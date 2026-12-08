@@ -34,7 +34,29 @@ final class ConversationController extends AbstractController
             ->getQuery()
             ->getResult();
 
-        return $this->render('conversation/index.html.twig', ['conversations' => $conversations]);
+        $unreadByConversation = [];
+        if ($conversations !== []) {
+            $unreadCounts = $entityManager->createQueryBuilder()
+                ->select('IDENTITY(message.conversation) AS conversationId, COUNT(message.id) AS unreadCount')
+                ->from(Message::class, 'message')
+                ->innerJoin('message.conversation', 'conversation')
+                ->where('message.conversation IN (:conversations)')
+                ->andWhere('message.readAt IS NULL')
+                ->andWhere('message.sender != :user')
+                ->setParameter('conversations', $conversations)
+                ->setParameter('user', $user)
+                ->groupBy('conversation.id')
+                ->getQuery()
+                ->getArrayResult();
+            foreach ($unreadCounts as $unreadCount) {
+                $unreadByConversation[(int) $unreadCount['conversationId']] = (int) $unreadCount['unreadCount'];
+            }
+        }
+
+        return $this->render('conversation/index.html.twig', [
+            'conversations' => $conversations,
+            'unreadByConversation' => $unreadByConversation,
+        ]);
     }
 
     #[Route('/wiadomosci/{id}', name: 'conversation_show', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -46,6 +68,19 @@ final class ConversationController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $this->denyUnlessParticipant($conversation, $user);
+
+        $messages = $entityManager->getRepository(Message::class)->findBy(
+            ['conversation' => $conversation],
+            ['createdAt' => 'ASC', 'id' => 'ASC'],
+        );
+        $hasUnreadMessages = false;
+        $readAt = new \DateTimeImmutable();
+        foreach ($messages as $message) {
+            if ($message->getSender()->getId() !== $user->getId() && $message->getReadAt() === null) {
+                $message->setReadAt($readAt);
+                $hasUnreadMessages = true;
+            }
+        }
 
         $form = $this->createForm(MessageType::class, new Message());
         $form->handleRequest($request);
@@ -59,10 +94,9 @@ final class ConversationController extends AbstractController
             return $this->redirectToRoute('conversation_show', ['id' => $conversation->getId()]);
         }
 
-        $messages = $entityManager->getRepository(Message::class)->findBy(
-            ['conversation' => $conversation],
-            ['createdAt' => 'ASC', 'id' => 'ASC'],
-        );
+        if ($hasUnreadMessages) {
+            $entityManager->flush();
+        }
 
         return $this->render('conversation/show.html.twig', [
             'conversation' => $conversation,

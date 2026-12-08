@@ -387,6 +387,26 @@ body {
     box-shadow: var(--shadow);
 }
 
+.messages-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.unread-indicator {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 50%;
+    background: #d93025;
+    box-shadow: 0 0 0 2px #fff;
+}
+
+.conversation-preview .unread-indicator {
+    margin-left: auto;
+}
+
 .conversation-avatar {
     display: grid;
     width: 42px;

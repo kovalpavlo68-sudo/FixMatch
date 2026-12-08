@@ -18,11 +18,12 @@ security:
                 check_path: app_login
                 failure_path: app_login
                 enable_csrf: true
-                default_target_path: app_dashboard
+                default_target_path: /konto
+                always_use_default_target_path: true
             logout:
                 path: app_logout
-                target: /
-                enable_csrf: true
+                target: app_home
+                enable_csrf: false
     access_control:
         - { path: ^/konto/portfolio/dodaj$, roles: ROLE_CONTRACTOR }
         - { path: ^/konto(?:/|$), roles: ROLE_USER }

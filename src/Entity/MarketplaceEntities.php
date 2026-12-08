@@ -356,6 +356,8 @@ class Message extends MarketplaceEntity
     public function getSender(): User { return $this->sender; }
     public function getContent(): string { return $this->content; }
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
+    public function getReadAt(): ?\DateTimeImmutable { return $this->readAt; }
+    public function setReadAt(?\DateTimeImmutable $readAt): self { $this->readAt = $readAt; return $this; }
 }
 
 #[ORM\Entity]

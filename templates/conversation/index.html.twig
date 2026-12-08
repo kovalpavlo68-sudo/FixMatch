@@ -20,6 +20,9 @@
                     <strong>{{ otherParty.fullName }}</strong>
                     <small>{{ conversation.job ? 'Zlecenie: '~conversation.job.title : 'Wiadomość bez zlecenia' }}</small>
                 </span>
+                {% if unreadByConversation[conversation.id]|default(0) > 0 %}
+                    <span class="unread-indicator" aria-label="Nieodczytane wiadomości" title="Nieodczytane wiadomości"></span>
+                {% endif %}
                 <span class="conversation-open">Otwórz →</span>
             </a>
         {% else %}

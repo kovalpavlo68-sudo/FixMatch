@@ -271,6 +271,7 @@ final class MarketplaceControllerTest extends WebTestCase
 
     public function testRegisteredUserCanLogInAndLogOut(): void
     {
+        $this->client->setServerParameter('HTTP_HOST', 'localhost:8000');
         $crawler = $this->client->request('GET', '/logowanie');
         $form = $crawler->selectButton('Zaloguj się →')->form();
         $form['_username'] = 'klient@fixmatch.test';
@@ -282,14 +283,32 @@ final class MarketplaceControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Witaj, Anna!');
         self::assertSelectorTextContains('.account-name', 'Anna Nowak');
 
-        $logout = $crawler->selectButton('Wyloguj')->form();
-        $this->client->submit($logout);
-        self::assertResponseRedirects('/');
+        $this->client->request('POST', '/wyloguj');
+        self::assertResponseRedirects('http://localhost:8000/');
 
         $crawler = $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Znajdź fachowca.');
         self::assertSelectorExists('a[href="/logowanie"]');
+    }
+
+    public function testContractorCanLogInAndIsRedirectedToTheirAccount(): void
+    {
+        $this->client->request('GET', '/zlecenia/nowe');
+        self::assertResponseRedirects('/logowanie');
+        $crawler = $this->client->followRedirect();
+        $form = $crawler->selectButton('Zaloguj się →')->form();
+        $form['_username'] = 'fachowiec@fixmatch.test';
+        $form['_password'] = 'demo1234';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/konto');
+        $this->client->followRedirect();
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Witaj, Marek!');
+        self::assertSelectorTextContains('.dashboard-panel', 'Marek — Fachowe Wykończenia');
+        self::assertSelectorExists('form[enctype="multipart/form-data"]');
     }
 
     public function testInvalidLoginShowsAnErrorAndKeepsTheUserOnTheLoginPage(): void
@@ -378,6 +397,35 @@ final class MarketplaceControllerTest extends WebTestCase
         $this->client->request('GET', '/wiadomosci/'.$conversation->getId());
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testUnreadMessagesShowDotsUntilTheConversationIsOpened(): void
+    {
+        $this->loginAs('klient@fixmatch.test');
+        $crawler = $this->client->request('GET', '/fachowcy/1/wiadomosci');
+        $form = $crawler->selectButton('Rozpocznij rozmowę →')->form();
+        $form['message[content]'] = 'Czy jest Pan dostępny w przyszłym tygodniu?';
+        $this->client->submit($form);
+
+        $conversation = static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Conversation::class)->findOneBy([]);
+        self::assertInstanceOf(Conversation::class, $conversation);
+
+        $this->loginAs('fachowiec@fixmatch.test');
+        $this->client->request('GET', '/');
+        self::assertSelectorExists('.messages-nav-link .unread-indicator');
+
+        $this->client->request('GET', '/wiadomosci');
+        self::assertSelectorExists('.conversation-preview .unread-indicator');
+
+        $this->client->request('GET', '/wiadomosci/'.$conversation->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.messages-nav-link .unread-indicator');
+        self::assertNotNull(static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Message::class)->findOneBy(['conversation' => $conversation])->getReadAt());
+
+        $this->client->request('GET', '/wiadomosci');
+        self::assertSelectorNotExists('.conversation-preview .unread-indicator');
     }
 
     public function testContractorCanAddAPortfolioPhotoAndDescription(): void

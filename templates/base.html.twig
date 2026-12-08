@@ -22,15 +22,19 @@
                 <a class="nav-link" href="{{ path('contractor_index') }}">Fachowcy</a>
                 {% if app.user %}
                     <a class="nav-link" href="{{ path('app_dashboard') }}">Moje konto</a>
-                    <a class="nav-link" href="{{ path('conversation_index') }}">Wiadomości</a>
+                    <a class="nav-link messages-nav-link" href="{{ path('conversation_index') }}">
+                        Wiadomości
+                        {% if unread_message_count() > 0 %}
+                            <span class="unread-indicator" aria-label="Nieodczytane wiadomości" title="Nieodczytane wiadomości"></span>
+                        {% endif %}
+                    </a>
                     {% if is_granted('ROLE_CLIENT') %}
                         <a class="button btn btn-success button-small" href="{{ path('job_new') }}">Dodaj zlecenie</a>
                     {% else %}
                         <a class="button btn btn-success button-small" href="{{ path('job_index') }}">Znajdź zlecenie</a>
                     {% endif %}
                     <span class="account-name">{{ app.user.fullName }}</span>
-                    <form method="post" action="{{ path('app_logout') }}" class="logout-form">
-                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <form method="post" action="{{ logout_path('main') }}" class="logout-form">
                         <button class="nav-link logout-button" type="submit">Wyloguj</button>
                     </form>
                 {% else %}
